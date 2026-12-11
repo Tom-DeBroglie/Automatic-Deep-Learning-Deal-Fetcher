@@ -31,7 +31,7 @@ def send(path, dry_run=False):
     if not token:
         raise RuntimeError("Missing repository secret PUSHPLUS_TOKEN")
     payload = json.dumps({"token": token, "title": title, "content": content,
-                          "template": "markdown", "channel": "wechat"},
+                          "template": "txt", "channel": "wechat"},
                          ensure_ascii=False).encode("utf-8")
     request = Request(API_URL, data=payload, headers={"Content-Type": "application/json"}, method="POST")
     try:
