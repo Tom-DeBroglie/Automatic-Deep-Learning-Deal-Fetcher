@@ -1,0 +1,31 @@
+name: Zhihu Morning Brief PushPlus
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'zhihu_brief/reports/*.md'
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Send newly added reports only
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' report; do
+            python zhihu_brief/send_pushplus.py "$report"
+          done < <(git diff --name-only --diff-filter=A -z "$BEFORE" "$AFTER" -- 'zhihu_brief/reports/*.md')
