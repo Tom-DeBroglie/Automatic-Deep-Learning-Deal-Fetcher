@@ -1,9 +1,6 @@
 name: Zhihu TXT Mail
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'zhihu_brief/reports/*.txt'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
