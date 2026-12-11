@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Send newly added reports only
+      - name: Send new or explicitly corrected reports
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BEFORE: ${{ github.event.before }}
@@ -28,4 +28,4 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' report; do
             python zhihu_brief/send_pushplus.py "$report"
-          done < <(git diff --name-only --diff-filter=A -z "$BEFORE" "$AFTER" -- 'zhihu_brief/reports/*.md')
+          done < <(git diff --name-only --diff-filter=AM -z "$BEFORE" "$AFTER" -- 'zhihu_brief/reports/*.md')
