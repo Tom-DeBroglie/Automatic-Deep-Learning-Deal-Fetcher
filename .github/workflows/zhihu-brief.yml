@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'zhihu_brief/reports/*.md'
+      - 'zhihu_brief/staging/pushplus-trigger.txt'
 permissions:
   contents: read
 jobs:
@@ -18,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Send new or explicitly corrected reports
+      - name: Send new, corrected, or explicitly triggered reports
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BEFORE: ${{ github.event.before }}
@@ -26,6 +27,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          while IFS= read -r -d '' report; do
+          trigger='zhihu_brief/staging/pushplus-trigger.txt'
+          mapfile -d '' reports < <(git diff --name-only --diff-filter=AM -z "$BEFORE" "$AFTER" -- 'zhihu_brief/reports/*.md')
+
+          if ! git diff --quiet "$BEFORE" "$AFTER" -- "$trigger"; then
+            report_date="$(sed -n '1p' "$trigger" | tr -d '\r')"
+            if [[ ! "$report_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "Invalid report date in $trigger; refusing to send." >&2
+              exit 1
+            fi
+            report="zhihu_brief/reports/${report_date}.md"
+            if [[ ! -f "$report" ]]; then
+              echo "Triggered report does not exist: $report" >&2
+              exit 1
+            fi
+            already_queued=false
+            for existing in "${reports[@]}"; do
+              if [[ "$existing" == "$report" ]]; then
+                already_queued=true
+                break
+              fi
+            done
+            if [[ "$already_queued" != true ]]; then
+              reports+=("$report")
+            fi
+          fi
+
+          if (("${#reports[@]}" == 0)); then
+            echo "No report file changed and no resend trigger was included."
+            exit 0
+          fi
+
+          for report in "${reports[@]}"; do
             python zhihu_brief/send_pushplus.py "$report"
-          done < <(git diff --name-only --diff-filter=AM -z "$BEFORE" "$AFTER" -- 'zhihu_brief/reports/*.md')
+          done
