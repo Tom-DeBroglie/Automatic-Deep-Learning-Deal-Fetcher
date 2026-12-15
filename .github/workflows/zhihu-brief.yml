@@ -53,7 +53,7 @@ jobs:
             fi
           fi
 
-          if (("${#reports[@]}" == 0)); then
+          if [[ ${#reports[@]} -eq 0 ]]; then
             echo "No report file changed and no resend trigger was included."
             exit 0
           fi
